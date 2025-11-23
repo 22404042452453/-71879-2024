@@ -264,7 +264,7 @@ class MainWindow(QMainWindow):
                                     # Первый КЗ
                                     if result1_obj['saturation_occurs']:
                                         phi_opt1_rad = np.deg2rad(result1_obj['phi_optimal'])
-                                        t1_array = np.linspace(0, min(0.5, calc_obj.fault.t_kz1), 1000)
+                                        t1_array = np.linspace(0, min(0.5, calc_obj.fault.t_kz1), 10000)
                                         Kpr1_array = calc_obj.calculate_kpr_first(t1_array, phi_opt1_rad)
 
                                         axes[plot_idx].plot(t1_array * 1000, Kpr1_array, 'b-', linewidth=2, label=f"K'pr(t) - {phase_name}")
@@ -289,7 +289,7 @@ class MainWindow(QMainWindow):
                                         result2_obj = data['result2']
                                         phi_opt2_rad = np.deg2rad(result2_obj['phi_optimal'])
                                         Kpr_t2 = result2_obj['Kpr_t2']
-                                        t2_array = np.linspace(0, min(0.5, calc_obj.fault.t_kz2), 1000)
+                                        t2_array = np.linspace(0, min(0.5, calc_obj.fault.t_kz2), 10000)
                                         Kpr2_array = calc_obj.calculate_kpr_second(t2_array, Kpr_t2, phi_opt2_rad)
 
                                         axes[plot_idx].plot(t2_array * 1000, Kpr2_array, 'b-', linewidth=2, label=f"K''pr(t) - {phase_name}")
@@ -312,11 +312,11 @@ class MainWindow(QMainWindow):
                                     plot_idx += 1
 
                                 # Установить общие подписи осей
-                                fig.text(0.5, 0.04, 'Время, мс', ha='center', fontsize=12)
-                                fig.text(0.04, 0.5, 'Kpr', va='center', rotation='vertical', fontsize=12)
+                                self.figure.text(0.5, 0.04, 'Время, мс', ha='center', fontsize=12)
+                                self.figure.text(0.04, 0.5, 'Kpr', va='center', rotation='vertical', fontsize=12)
 
                                 # Общий заголовок для всех графиков
-                                fig.suptitle(f'Графический метод: Сравнение трехфазного и однофазного КЗ',
+                                self.figure.suptitle(f'Графический метод: Сравнение трехфазного и однофазного КЗ',
                                            fontsize=16, fontweight='bold', y=0.98)
 
                             else:
@@ -332,7 +332,7 @@ class MainWindow(QMainWindow):
 
                                 if result1_3f['saturation_occurs']:
                                     phi_opt1_rad = np.deg2rad(result1_3f['phi_optimal'])
-                                    t1_array = np.linspace(0, min(0.5, calc_3f.fault.t_kz1), 2000)
+                                    t1_array = np.linspace(0, min(0.5, calc_3f.fault.t_kz1), 20000)
                                     Kpr1_array = calc_3f.calculate_kpr_first(t1_array, phi_opt1_rad)
 
                                     ax1.plot(t1_array * 1000, Kpr1_array, 'b-', linewidth=2, label="K'pr(t)")
@@ -359,7 +359,7 @@ class MainWindow(QMainWindow):
 
                                 if result1_1f['saturation_occurs']:
                                     phi_opt1_rad = np.deg2rad(result1_1f['phi_optimal'])
-                                    t1_array = np.linspace(0, min(0.5, calc_1f.fault.t_kz1), 2000)
+                                    t1_array = np.linspace(0, min(0.5, calc_1f.fault.t_kz1), 20000)
                                     Kpr1_array = calc_1f.calculate_kpr_first(t1_array, phi_opt1_rad)
 
                                     ax2.plot(t1_array * 1000, Kpr1_array, 'b-', linewidth=2, label="K'pr(t)")
@@ -379,7 +379,7 @@ class MainWindow(QMainWindow):
                                 ax2.set_xlim(0, min(0.5, calc_1f.fault.t_kz1) * 1000)
 
                                 # Общий заголовок для обоих графиков
-                                fig.suptitle('Графический метод: Сравнение трехфазного и однофазного КЗ',
+                                self.figure.suptitle('Графический метод: Сравнение трехфазного и однофазного КЗ',
                                            fontsize=16, fontweight='bold', y=0.95)
 
                             # Настроить отступы
@@ -443,6 +443,7 @@ class MainWindow(QMainWindow):
         grid.addWidget(QLabel("Класс:"), len(labels)//2, 0 if len(labels)%2==0 else 2)
         self.inputs["class"] = QComboBox()
         self.inputs["class"].addItems(["5PR", "10PR", "TPY", "TPZ", "TPE"])
+        self.inputs["class"].setCurrentText("10PR")
         grid.addWidget(self.inputs["class"], len(labels)//2, 1 if len(labels)%2==0 else 3)
 
         group.setLayout(grid)
@@ -641,6 +642,7 @@ class MainWindow(QMainWindow):
         # Use reportlab to export formulas and figure to PDF
         from reportlab.pdfgen import canvas
         from reportlab.lib.pagesizes import letter
+        from reportlab.lib.units import inch
         from reportlab.lib.utils import ImageReader
         import io
 
@@ -648,11 +650,33 @@ class MainWindow(QMainWindow):
         filename, _ = QFileDialog.getSaveFileName(self, "Сохранить PDF", "", "PDF files (*.pdf)", options=options)
         if filename:
             c = canvas.Canvas(filename, pagesize=letter)
+
+            # Register font for Cyrillic support
+            from reportlab.pdfbase import pdfmetrics
+            from reportlab.pdfbase.ttfonts import TTFont
+            from reportlab.lib.pagesizes import letter
+            # If Arial installed, or use default Helvetica which supports Cyrillic
+            try:
+                # Try to register Arial if available (Windows common)
+                import os
+                if os.name == 'nt':  # Windows
+                    arial_path = "C:/Windows/Fonts/arial.ttf"
+                    if os.path.exists(arial_path):
+                        pdfmetrics.registerFont(TTFont('Arial', arial_path))
+                        font_name = 'Arial'
+                    else:
+                        font_name = 'Helvetica'  # Default - supports Cyrillic
+                else:
+                    font_name = 'Helvetica'
+            except:
+                font_name = 'Helvetica'
+
             textobject = c.beginText()
             textobject.setTextOrigin(10, 770)
+            textobject.setFont(font_name, 10)
 
             for line in self.formulas_text.toPlainText().split('\n'):
-                textobject.textLine(line)
+                textobject.textLine(line.encode('utf-8').decode('utf-8') if isinstance(line, str) else str(line))
 
             c.drawText(textobject)
 

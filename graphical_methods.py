@@ -112,7 +112,7 @@ class GraphicalMethodCT:
         Returns:
             Kpr_max с учетом ограничения A
         """
-        t_array = np.linspace(0, t_kz1, 1000)
+        t_array = np.linspace(0, t_kz1, 10000)
         Kpr_array = self.calculate_kpr_first(t_array, phi_kz_rad)
         Kpr_max = np.max(Kpr_array)
 
@@ -133,7 +133,7 @@ class GraphicalMethodCT:
             значение Kpr(t2)
         """
         Kpr_max = self.calculate_kpr_max(self.fault.t_kz1, phi_kz_rad)
-        Kpr_t2 = Kpr_max * np.exp(-self.fault.t_bp / self.Ts)
+        Kpr_t2 = Kpr_max * np.exp(- (self.fault.t_bp - self.fault.t_kz1) / self.Ts)
         return Kpr_t2
 
     def calculate_kpr_second(self, t: np.ndarray, Kpr_t2: float,
@@ -308,7 +308,7 @@ class GraphicalMethodCT:
             fig, ax1 = plt.subplots(1, 1, figsize=(10, 6))
 
         # График для первого КЗ
-        t1_array = np.linspace(0, min(t_max, self.fault.t_kz1), 2000)
+        t1_array = np.linspace(0, min(t_max, self.fault.t_kz1), 10000)
         Kpr1_array = self.calculate_kpr_first(t1_array, phi_opt1_rad)
 
         ax1.plot(t1_array * 1000, Kpr1_array, 'b-', linewidth=2, label="K'pr(t)")
@@ -329,7 +329,7 @@ class GraphicalMethodCT:
                        alpha=0.7, linewidth=1.5)
 
         ax1.legend(fontsize=11, loc='best')
-        ax1.set_ylim(bottom=0)
+        ax1.set_ylim(0, self.A * (1 - self.tt.Kr) * 1.5)
 
         # График для второго КЗ (если есть АПВ)
         if has_apv:
@@ -339,7 +339,7 @@ class GraphicalMethodCT:
                 phi_opt2_rad = np.deg2rad(result2['phi_optimal'])
                 Kpr_t2 = result2['Kpr_t2']
 
-                t2_array = np.linspace(0, min(t_max, self.fault.t_kz2), 2000)
+                t2_array = np.linspace(0, min(t_max, self.fault.t_kz2), 10000)
                 Kpr2_array = self.calculate_kpr_second(t2_array, Kpr_t2, phi_opt2_rad)
 
                 ax2.plot(t2_array * 1000, Kpr2_array, 'b-', linewidth=2, label="K''pr(t)")
@@ -363,7 +363,7 @@ class GraphicalMethodCT:
                                alpha=0.7, linewidth=1.5)
 
                 ax2.legend(fontsize=11, loc='best')
-                ax2.set_ylim(bottom=0)
+                ax2.set_ylim(0, self.A * (1 - self.tt.Kr) * 1.5)
             else:
                 ax2.text(0.5, 0.5, 'Насыщение во втором КЗ\nне наступает',
                         ha='center', va='center', transform=ax2.transAxes,
@@ -558,7 +558,7 @@ def calculate_graphical_method_full(A, K_r, Ts, T_a, apv_params=None):
             'critical_phi2': result2['phi_optimal'],
             'k_pr_max': None,  # Not directly available
             'k_pr_t2': result2['Kpr_t2'],
-            't2': apv_params['t_kz1'] + apv_params['t_bp']
+            't2': apv_params['t_bp']
         }
 
     return results
@@ -603,7 +603,7 @@ if __name__ == "__main__":
         Rh_fact=12.6,
         Xh_fact=0.0,
         t_kz1=0.1,
-        t_bp=1.0,
+        t_bp=1.1,
         t_kz2=0.1
     )
 
