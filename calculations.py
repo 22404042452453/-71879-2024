@@ -42,42 +42,7 @@ def analytical_second_kz(A, K_r, Ts, T_a_ekv, t2, t_kz1):
         t_nac2 = None
     return t_nac2, condition1, condition2
 
-# Graphical methods
-def K_pr_first_kz(t, Ts, T_a_ekv, phi_kz):
-    phi_rad = np.deg2rad(phi_kz)
-    factor = (omega * T_a_ekv) / (omega * Ts)
-    term1 = factor * (np.exp(-t / T_a_ekv) - np.exp(-t / Ts)) * np.cos(phi_rad)
-    term2 = np.sin(phi_rad) * np.exp(-t / Ts)
-    term3 = -np.sin(omega * t + phi_rad)
-    return term1 + term2 + term3
 
-def K_pr_second_kz(t, t2, K_pr_t2, Ts, T_a_ekv, phi_kz):
-    phi_rad = np.deg2rad(phi_kz)
-    factor = (omega * T_a_ekv) / (omega * Ts)
-    term1 = factor * (np.exp(-(t - t2) / T_a_ekv) - np.exp(-(t - t2) / Ts)) * np.cos(phi_rad)
-    term2 = np.sin(phi_rad) * np.exp(-(t - t2) / Ts)
-    term3 = -np.sin(omega * (t - t2) + phi_rad)
-    return K_pr_t2 + term1 + term2 + term3
-
-def calculate_K_pr_t2(K_pr_max_t_kz1, Ts, t_bp, A):
-    K_pr_t2 = K_pr_max_t_kz1 * np.exp(-t_bp / Ts)
-    if K_pr_t2 > A:
-        K_pr_t2 = A
-    return K_pr_t2
-
-def find_t_nas_graphical(func, target_K_pr, t_start=0, t_end=1, A=0, K_r=0):
-    def f(t_opt):
-        if isinstance(t_opt, np.ndarray):
-            t_opt = t_opt[0]
-        return func(t_opt) - target_K_pr
-    try:
-        sol, info = fsolve(f, 0.1, full_output=True)
-        if info['success']:
-            return sol[0]
-        else:
-            return None
-    except:
-        return None
 
 # Magnetization curve method
 def U_from_VAH(VAH, I_target):
